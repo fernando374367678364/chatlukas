@@ -170,12 +170,14 @@ button.red{background:#dc2626}
       </div>
     </div>
   </div>
-</div><script>
+</div>
+<script>
 const SL = String.fromCharCode(47,47), DT = String.fromCharCode(46);
 const SB_URL = 'https:' + SL + 'kuxhlcdojxvrdfkuuls' + DT + 'supabase' + DT + 'co';
 const SB_KEY = 'sb_publishable_v3pM0v_1LaP_Nv2jupQQJw_lKIYdLMt';
 let sb = null;
 try { sb = window.supabase.createClient(SB_URL, SB_KEY); } catch(e) {}
+
 let me = null, settings = {}, badWords = [], authMode = 'login';
 
 function setTheme(t){
@@ -195,6 +197,7 @@ function switchAuth(m){
 }
 
 async function init(){
+  if(!sb) return;
   const {data:st} = await sb.from('cl_settings').select('*').eq('id',1).single();
   if(st) settings = st;
   const savedId = localStorage.getItem('cl_uid');
@@ -205,6 +208,7 @@ async function init(){
 }
 
 async function submitAuth(){
+  if(!sb) return alert('База данных ещё подключается, обновите страницу через 5 секунд!');
   const email = document.getElementById('aEmail').value.trim().toLowerCase();
   const pass = document.getElementById('aPass').value.trim();
   const username = document.getElementById('aUser').value.trim();
@@ -251,13 +255,13 @@ async function enterApp(u){
 function logout(){ localStorage.removeItem('cl_uid'); location.reload(); }
 
 function openTab(name, btn){
-  ['chats','events','profile','owner'].forEach(t=>document.getElementById('tab-'+t).classList.add('hidden'));
-  document.getElementById('tab-'+name).classList.remove('hidden');
+  ['chats','events','profile','owner'].forEach(t=>document.getElementById('tab-'+t).classList.add('hidden'));document.getElementById('tab-'+name).classList.remove('hidden');
   document.querySelectorAll('#navTabs button').forEach(b=>b.classList.remove('active'));
   if(btn) btn.classList.add('active');
 }
 
-async function refreshAll(){const {data:u} = await sb.from('cl_users').select('*').eq('id',me.id).single();
+async function refreshAll(){
+  const {data:u} = await sb.from('cl_users').select('*').eq('id',me.id).single();
   if(u) me = u;
   const {data:bw} = await sb.from('cl_bad_words').select('*').order('id');
   badWords = bw || [];
@@ -331,13 +335,13 @@ async function loadMessages(){
   });
   box.scrollTop = box.scrollHeight;
 }
-
-async function sendMsg(){
+  async function sendMsg(){
   const inp = document.getElementById('msgInput');
   let txt = inp.value.trim();
   if(!txt) return;
   const mode = document.getElementById('chatMode').value;
-  if(mode==='owner_channel' && me.role!=='owner') return alert('В Канал Создателя пишет только owner!');if(document.getElementById('quarantineNote').textContent && !document.getElementById('quarantineNote').classList.contains('hidden')) return alert('Личный чат пока закрыт!');
+  if(mode==='owner_channel' && me.role!=='owner') return alert('В Канал Создателя пишет только owner!');
+  if(document.getElementById('quarantineNote').textContent && !document.getElementById('quarantineNote').classList.contains('hidden')) return alert('Личный чат пока закрыт!');
 
   if(me.role!=='owner'){
     let violated = false, strictBlock = false;
@@ -380,3 +384,147 @@ async function editMsg(id, isDm){
   const curMonth = new Date().toISOString().slice(0,7);
   if(me.role!=='owner' && !me.is_super_owner){
     if(me.has_chalk) await sb.from('cl_users').update({has_chalk:false}).eq('id',me.id);
+    else if(me.vip_edit_month !== curMonth) await sb.from('cl_users').update({vip_edit_month:curMonth}).eq('id',me.id);
+    else return alert('Лимит 1 шуточного исправления в месяц уже использован!');
+  }
+  const newTxt = prompt('Введите новый текст сообщения:');
+  if(!newTxt) return;
+  await sb.from('cl_messages').update({content:newTxt, edited_by:me.role}).eq('id',id);
+  loadMessages();
+}
+
+function renderProfile(){
+  const p = document.getElementById('profCard');
+  const vipCls = (me.role==='vip'||me.role==='owner') ? 'vip-frame' : '';
+  const badBadge = me.bad_rep ? `<div class="badge" style="background:#dc2626;color:#fff;margin-top:6px">⚠️ С ним не связывайтесь, он плохо выражается</div>` : '';
+  const check = me.badge_color ? `<span style="color:${me.badge_color}">✔</span>` : '';
+  p.innerHTML = `
+    <div class="row">
+      <div class="ava ${vipCls}">${me.username.toUpperCase()}${me.has_swear_mark?'<div class="swear-bar">#@$%&!</div>':''}</div>
+      <div>
+        <b>${me.username} ${check} ${me.has_swear_mark?'🤬':''}</b> <span class="badge">${me.role}</span> <span class="badge">${me.category}</span>
+        <div style="font-size:12px;color:var(--muted)">Статус: ${me.status_pack} | Нарушений: ${me.swear_count}/50</div>
+        ${badBadge}
+      </div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <select onchange="changeStatus(this.value)">
+        ${(settings.status_packs||[]).map(s=>`<option ${s===me.status_pack?'selected':''}>${s}</option>`).join('')}
+      </select>
+    </div>
+    <div style="margin-top:10px"><b>🎁 Подарки и артефакты:</b> ${(me.gifts||[]).join(', ') || 'пока пусто'}</div>
+  `;
+}
+  async function changeStatus(s){ await sb.from('cl_users').update({status_pack:s}).eq('id',me.id); refreshAll(); }
+
+async function searchUsers(){
+  const q = document.getElementById('searchUser').value.trim();
+  if(!q) return document.getElementById('searchRes').innerHTML='';
+  const {data} = await sb.from('cl_users').select('*').ilike('username', q+'%').neq('id',me.id).limit(10);
+  document.getElementById('searchRes').innerHTML = (data||[]).map(u=>`
+    <div class="between" style="padding:6px 0;border-bottom:1px solid var(--border)">
+      <span>${u.username} (${u.category})</span>
+      <button class="sec" onclick="addFriend('${u.id}')">+ В друзья</button>
+    </div>
+  `).join('');
+}
+
+async function addFriend(uid){
+  await sb.from('cl_friends').insert({user_a:me.id, user_b:uid, status:'accepted'});
+  alert('Заявка принята! Запущен карантин дружбы 48 часов до открытия ЛС.');
+}
+
+function renderAdvent(){
+  const g = document.getElementById('adventGrid'); g.innerHTML = '';
+  for(let i=1;i<=31;i++) g.innerHTML += `<div class="day ${me.advent_done?'open':''}">${i===31?'🎅 31 Дек':'День '+i}</div>`;
+}
+
+async function claimAdvent(){
+  if(me.advent_done) return alert('Вы уже забрали награды календаря! Попросите owner сбросить прогресс.');
+  const r = Math.random()*100;
+  let reward = r < 35 ? '🎁 Подарок А (Ёлочный шар)' : r < 70 ? '🎁 Подарок Б (Имбирный пряник)' : '🎟️ Бонус-код дня';
+  const gifts = [...(me.gifts||[]), reward];
+  await sb.from('cl_users').update({gifts, advent_done:true}).eq('id',me.id);
+  alert('Вы получили: ' + reward); refreshAll();
+}
+
+async function useFullPass(type){
+  const gifts = [...(me.gifts||[]), '🎅 Сани Санты', '🎅 Сам Санта'];
+  let gotMonkey = false;
+  if((type==='owner' || Math.random()<0.01) && (settings.monkey_stock||0) > 0){
+    gifts.push('🐒 Lukas Monkey (1%)'); gotMonkey = true;
+    await sb.from('cl_settings').update({monkey_stock: settings.monkey_stock - 1}).eq('id',1);
+  }
+  await sb.from('cl_users').update({gifts, advent_done:true}).eq('id',me.id);
+  alert('Full Pass активирован! Вы получили новогодний набор' + (gotMonkey ? ' И СЕКРЕТНЫЙ АРТЕФАКТ LUKAS MONKEY 🐒!' : '!'));
+  refreshAll();
+}
+
+async function redeemCode(){
+  const code = document.getElementById('promoInput').value.trim();
+  const {data:p} = await sb.from('cl_promos').select('*').eq('code',code).single();
+  if(!p) return alert('Ой, этот код неправильный. Может, ты что-то не так написал? Попробуй поменять циферки!');
+  if(p.used_count >= p.max_uses) return alert('Ой, упс, этот код уже забрали, поэтому надо найти другой!');
+  if(p.target_username && p.target_username.toLowerCase() !== me.username.toLowerCase()) return alert('Ой, этот код нужен одному конкретному человеку, поэтому тебе его нельзя!');
+
+  await sb.from('cl_promos').update({used_count: p.used_count + 1}).eq('code',code);
+  if(p.reward_type==='role') await sb.from('cl_users').update({role:p.reward_value}).eq('id',me.id);
+  if(p.reward_type==='pass') await useFullPass(p.reward_value);
+  if(p.reward_type==='gift'){
+    const gifts = [...(me.gifts||[]), p.reward_value];
+    await sb.from('cl_users').update({gifts}).eq('id',me.id);
+  }
+  alert('Поздравляем! Награда уже в твоём профиле!'); refreshAll();
+}
+
+async function saveSanta(){
+  const wish = document.getElementById('santaWish').value.trim();
+  if(!wish) return;
+  await sb.from('cl_santa').upsert({user_id:me.id, username:me.username, wish});
+  alert('Анкета Тайного Санты сохранена!');
+}
+
+async function renderOwner(){
+  const {data:users} = await sb.from('cl_users').select('*').order('created_at');
+  document.getElementById('ownerUsersList').innerHTML = (users||[]).map(u=>`
+    <div class="between" style="padding:8px 0;border-bottom:1px solid var(--border)">
+      <div><b>${u.username}</b> (${u.email}) — роль: <b>${u.role}</b>, кат.: <b>${u.category}</b>, маты: ${u.swear_count}</div>
+      <div class="row">
+        <select onchange="setUserField('${u.id}','role',this.value)">
+        ${['user','vip','admin','tester','owner'].map(r=>`<option ${u.role===r?'selected':''}>${r}</option>`).join('')}
+        </select>
+        <select onchange="setUserField('${u.id}','category',this.value)">
+          <option value="friends" ${u.category==='friends'?'selected':''}>friends</option>
+          <option value="family" ${u.category==='family'?'selected':''}>family</option>
+        </select>
+        <button class="sec" onclick="setUserField('${u.id}','family_can_see_friends',true)">Разрешить family</button>
+        <button class="sec" onclick="clearPenalties('${u.id}')">Снять 🤬/плашки</button>
+      </div>
+    </div>
+  `).join('');
+
+  document.getElementById('defRep').value = settings.default_replacement || 'нехорошо';
+  document.getElementById('setInvReq').checked = !!settings.invite_required;
+  document.getElementById('setVipTest').checked = !!settings.vip_test_access;
+
+  const rowsCount = Math.max(5, Math.ceil((badWords.length + 1)/5)*5);
+  let html = '';
+  for(let i=0;i<rowsCount;i++){
+    const bw = badWords[i] || {word:'',replacement:'',strict:false};
+    html += `<div class="row bw-row" style="margin-bottom:6px">
+      <input class="bw-w" value="${bw.word}" placeholder="Запрещённое слово">
+      <input class="bw-r" value="${bw.replacement}" placeholder="Своя замена (или по умолч.)">
+      <label><input type="checkbox" class="bw-s" ${bw.strict?'checked':''}> Строгий запрет</label>
+    </div>`;
+  }
+  document.getElementById('badWordsTable').innerHTML = html;
+}
+
+async function setUserField(uid, f, v){ await sb.from('cl_users').update({[f]:v}).eq('id',uid); renderOwner(); }
+async function clearPenalties(uid){ await sb.from('cl_users').update({swear_count:0,has_swear_mark:false,bad_rep:false,ban_until:null}).eq('id',uid); renderOwner(); }
+
+async function saveBadWords(){
+  await sb.from('cl_bad_words').delete().neq('id',0);
+  const rows = [];
+  document.querySelectorAll('.bw-row').forEach(r=>{
+    const w = r.querySelector('.bw-w').value.trim();
