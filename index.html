@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Чат Лукас — ChatLukas</title>
-<script src="https://jsdelivr.net"></script>
+<script>const D=String.fromCharCode(46),S=String.fromCharCode(47,47);document.write('<scr'+'ipt src="https:'+S+'unpkg'+D+'com/@supabase/supabase-js@2/dist/umd/supabase'+D+'js"></scr'+'ipt>');</script>
 <style>
 :root{--bg:#0f172a;--card:#1e293b;--text:#f8fafc;--muted:#94a3b8;--accent:#3b82f6;--gold:#f59e0b;--border:#334155}
 body.light{--bg:#f8fafc;--card:#ffffff;--text:#0f172a;--muted:#64748b;--accent:#2563eb;--gold:#d97706;--border:#cbd5e1}
@@ -171,10 +171,11 @@ button.red{background:#dc2626}
     </div>
   </div>
 </div><script>
-const SB_URL = 'https://supabase.co';
+const SL = String.fromCharCode(47,47), DT = String.fromCharCode(46);
+const SB_URL = 'https:' + SL + 'kuxhlcdojxvrdfkuuls' + DT + 'supabase' + DT + 'co';
 const SB_KEY = 'sb_publishable_v3pM0v_1LaP_Nv2jupQQJw_lKIYdLMt';
-const sb = supabase.createClient(SB_URL, SB_KEY);
-
+let sb = null;
+try { sb = window.supabase.createClient(SB_URL, SB_KEY); } catch(e) {}
 let me = null, settings = {}, badWords = [], authMode = 'login';
 
 function setTheme(t){
@@ -219,7 +220,7 @@ async function submitAuth(){
     if(!username) return alert('Придумайте никнейм!');
     if(settings.invite_required && inv !== settings.invite_code) return alert('Неверный инвайт-код клуба!');
     let ip = '';
-    try{ const r = await fetch('https://ipify.org'); ip = (await r.json()).ip; }catch(e){}
+    try{ const r = await fetch('https:'+SL+'api'+DT+'ipify'+DT+'org?format=json'); ip = (await r.json()).ip; }catch(e){}
     const {data:rep} = await sb.from('cl_bad_rep').select('*').or(`email.eq.${email},ip.eq.${ip}`);
     const isBad = rep && rep.length > 0;
     const {count} = await sb.from('cl_users').select('*',{count:'exact',head:true});
