@@ -45,14 +45,16 @@ button.red{background:#dc2626}
       </select>
       <button id="logoutBtn" class="sec hidden" onclick="logout()">Выйти</button>
     </div>
-  </div><div id="landingView">
+  </div>
+
+  <div id="landingView">
     <div class="card" style="text-align:center;padding:30px 16px">
       <h1 style="margin:0 0 8px">Чат Лукас — мессенджер для своих</h1>
       <p style="color:var(--muted);margin:0 0 20px">Закрытый клуб друзей и семьи, новогодний Адвент-календарь, Тайный Санта и секретный артефакт Lukas Monkey 🐒</p>
       <div class="row" style="justify-content:center">
         <button onclick="document.getElementById('authCard').scrollIntoView({behavior:'smooth'})">🚀 Войти / Регистрация</button>
-        <a href="/chatlukas.apk" download><button class="gold">🤖 Скачать для Android (APK)</button></a>
-        <button class="sec" onclick="alert('На iPhone: откройте сайт в Safari → нажмите кнопку «Поделиться» (квадрат со стрелкой вверх) → выберите «На экран Домой».')">🍎 Установить на iOS</button>
+        <button class="gold" onclick="alert('Файл APK подключается после публикации через PWABuilder')">🤖 Скачать для Android (APK)</button>
+        <button class="sec" onclick="alert('На iPhone: откройте сайт в Safari -> Поделиться -> На экран Домой')">🍎 Установить на iOS</button>
       </div>
     </div>
     <div id="authCard" class="card" style="max-width:440px;margin:0 auto">
@@ -88,7 +90,6 @@ button.red{background:#dc2626}
         </select>
         <select id="dmTarget" class="hidden" onchange="loadMessages()"></select>
         <input id="chanName" class="hidden" placeholder="Название канала" onchange="loadMessages()">
-        <button id="newChanBtn" class="sec hidden" onclick="createChannel()">+ Канал</button>
       </div>
       <div id="quarantineNote" class="badge hidden" style="margin-bottom:8px"></div>
       <div id="chatBox" class="chat-box"></div>
@@ -97,10 +98,10 @@ button.red{background:#dc2626}
         <button onclick="sendMsg()">Отправить</button>
       </div>
     </div>
+
     <div id="tab-events" class="hidden">
       <div class="card">
         <h3>🎅 Новогодний Адвент-календарь (30 дней + финал 31 декабря)</h3>
-        <p style="font-size:13px;color:var(--muted)">В каждом дне 3 награды: Подарок А (35%), Подарок Б (35%), Бонус-код (30%, на 29-й день — «Волшебный Секретный Мел» для 1 правки в Общем чате внутри своей категории). Финал 31 декабря: «Сани Санты» + «Сам Санта» + 1% шанс на «Lukas Monkey»!</p>
         <div class="row" style="margin-bottom:10px">
           <button class="gold" onclick="claimAdvent()">🎁 Открыть ячейку дня</button>
           <button id="vipSkipBtn" class="sec hidden" onclick="useFullPass('vip')">⚡ VIP Full Pass (скип)</button>
@@ -113,7 +114,6 @@ button.red{background:#dc2626}
           <input id="santaWish" style="flex:1" placeholder="Что ты хочешь получить на Новый год?">
           <button onclick="saveSanta()">Участвовать</button>
         </div>
-        <div id="santaInfo" style="margin-top:8px;font-size:13px;color:var(--gold)"></div>
       </div>
     </div>
 
@@ -158,7 +158,143 @@ button.red{background:#dc2626}
           </select>
           <input id="genVal" placeholder="Значение (напр. vip или Lukas Monkey)">
           <input id="genTarget" placeholder="Ник (если именной, иначе пусто)">
-          <input id="genMax" type="number" value="1" style="width:80px" title="Лимит активаций">
+          <input id="genMax" type="number" value="1" style="width:80px">
+          <button class="gold" onclick="createPromo()">Создать код</button>
+        </div>
+        <div class="row">
+          <label><input type="checkbox" id="setInvReq" onchange="saveSettings()"> Включить вход по инвайт-коду</label>
+          <label><input type="checkbox" id="setVipTest" onchange="saveSettings()"> Разрешить VIP доступ к тесту</label>
+          <button class="sec" onclick="runSantaDraw()">🎅 Провести жеребьёвку Тайного Санты</button>
+          <button class="sec" onclick="resetAllAdvent()">🔄 Сбросить всем Адвент-календарь</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<body>
+<div class="wrap">
+  <div class="between card">
+    <div class="row"><b style="font-size:20px">💬 Чат Лукас</b><span class="badge">ChatLukas</span></div>
+    <div class="row">
+      <select id="themeSel" onchange="setTheme(this.value)">
+        <option value="system">🌓 Системная</option>
+        <option value="dark">🌙 Тёмная</option>
+        <option value="light">☀️ Светлая</option>
+      </select>
+      <button id="logoutBtn" class="sec hidden" onclick="logout()">Выйти</button>
+    </div>
+  </div>
+
+  <div id="landingView">
+    <div class="card" style="text-align:center;padding:30px 16px">
+      <h1 style="margin:0 0 8px">Чат Лукас — мессенджер для своих</h1>
+      <p style="color:var(--muted);margin:0 0 20px">Закрытый клуб друзей и семьи, новогодний Адвент-календарь, Тайный Санта и секретный артефакт Lukas Monkey 🐒</p>
+      <div class="row" style="justify-content:center">
+        <button onclick="document.getElementById('authCard').scrollIntoView({behavior:'smooth'})">🚀 Войти / Регистрация</button>
+        <button class="gold" onclick="alert('Файл APK подключается после публикации через PWABuilder')">🤖 Скачать для Android (APK)</button>
+        <button class="sec" onclick="alert('На iPhone: откройте сайт в Safari -> Поделиться -> На экран Домой')">🍎 Установить на iOS</button>
+      </div>
+    </div>
+    <div id="authCard" class="card" style="max-width:440px;margin:0 auto">
+      <div class="row" style="margin-bottom:12px">
+        <button id="tabLogin" onclick="switchAuth('login')">Вход</button>
+        <button id="tabReg" class="sec" onclick="switchAuth('reg')">Регистрация</button>
+      </div>
+      <div id="authForm" style="display:flex;flex-direction:column;gap:10px">
+        <input id="aEmail" type="email" placeholder="Email (почта)">
+        <input id="aUser" class="hidden" placeholder="Никнейм (логин)">
+        <input id="aPass" type="password" placeholder="Пароль">
+        <input id="aInv" class="hidden" placeholder="Инвайт-код клуба">
+        <button onclick="submitAuth()">Продолжить</button>
+      </div>
+    </div>
+  </div>
+  <div id="appView" class="hidden">
+    <div class="row tabs card" id="navTabs">
+      <button class="active" onclick="openTab('chats',this)">💬 Чаты</button>
+      <button onclick="openTab('events',this)">🎄 Ивенты</button>
+      <button onclick="openTab('profile',this)">👤 Профиль</button>
+      <button id="ownerTabBtn" class="gold hidden" onclick="openTab('owner',this)">👑 Панель Создателя</button>
+    </div>
+
+    <div id="tab-chats" class="card">
+      <div class="row" style="margin-bottom:10px">
+        <select id="chatMode" onchange="loadMessages()">
+          <option value="general">🌍 Общий чат</option>
+          <option value="owner_channel">📢 Канал Создателя (пишет только owner)</option>
+          <option value="dm">💌 Личные сообщения (ЛС)</option>
+          <option value="channel">📺 Закрытые каналы</option>
+        </select>
+        <select id="dmTarget" class="hidden" onchange="loadMessages()"></select>
+        <input id="chanName" class="hidden" placeholder="Название канала" onchange="loadMessages()">
+      </div>
+      <div id="quarantineNote" class="badge hidden" style="margin-bottom:8px"></div>
+      <div id="chatBox" class="chat-box"></div>
+      <div class="row" style="margin-top:10px">
+        <input id="msgInput" style="flex:1" placeholder="Напишите сообщение..." onkeydown="if(event.key==='Enter')sendMsg()">
+        <button onclick="sendMsg()">Отправить</button>
+      </div>
+    </div>
+
+    <div id="tab-events" class="hidden">
+      <div class="card">
+        <h3>🎅 Новогодний Адвент-календарь (30 дней + финал 31 декабря)</h3>
+        <div class="row" style="margin-bottom:10px">
+          <button class="gold" onclick="claimAdvent()">🎁 Открыть ячейку дня</button>
+          <button id="vipSkipBtn" class="sec hidden" onclick="useFullPass('vip')">⚡ VIP Full Pass (скип)</button>
+        </div>
+        <div id="adventGrid" class="grid30"></div>
+      </div>
+      <div class="card">
+        <h3>🎄 Тайный Санта</h3>
+        <div class="row">
+          <input id="santaWish" style="flex:1" placeholder="Что ты хочешь получить на Новый год?">
+          <button onclick="saveSanta()">Участвовать</button>
+        </div>
+      </div>
+    </div>
+    <div id="tab-profile" class="hidden">
+      <div class="card" id="profCard"></div>
+      <div class="card">
+        <h4>🎟️ Активировать промокод или Full Pass</h4>
+        <div class="row">
+          <input id="promoInput" placeholder="Введите код...">
+          <button onclick="redeemCode()">Активировать</button>
+        </div>
+      </div>
+      <div class="card">
+        <h4>🔍 Поиск друзей по первым буквам ника</h4>
+        <input id="searchUser" placeholder="Начните вводить ник..." oninput="searchUsers()">
+        <div id="searchRes" style="margin-top:8px"></div>
+      </div>
+    </div>
+
+    <div id="tab-owner" class="hidden">
+      <div class="card">
+        <h3>👑 Управление участниками, ролями и категориями</h3>
+        <div id="ownerUsersList"></div>
+      </div>
+      <div class="card">
+        <h3>🤬 Умный антимат (таблица автозамен +5 строк)</h3>
+        <div class="row" style="margin-bottom:8px">
+          <input id="defRep" placeholder="Замена по умолчанию (нехорошо)">
+          <button onclick="saveSettings()">Сохранить замену</button>
+        </div>
+        <div id="badWordsTable"></div>
+        <button class="sec" style="margin-top:8px" onclick="saveBadWords()">💾 Сохранить слова антимата</button>
+      </div>
+      <div class="card">
+        <h3>🎟️ Генератор промокодов, пропусков и ивентов</h3>
+        <div class="row" style="margin-bottom:8px">
+          <input id="genCode" placeholder="Код (напр. LUKAS777)">
+          <select id="genType">
+            <option value="role">Роль (vip/admin/tester/owner)</option>
+            <option value="pass">Full Pass (default/vip/owner)</option>
+            <option value="gift">Подарок / Lukas Monkey</option>
+          </select>
+          <input id="genVal" placeholder="Значение (напр. vip или Lukas Monkey)">
+          <input id="genTarget" placeholder="Ник (если именной, иначе пусто)">
+          <input id="genMax" type="number" value="1" style="width:80px">
           <button class="gold" onclick="createPromo()">Создать код</button>
         </div>
         <div class="row">
@@ -208,7 +344,7 @@ async function init(){
 }
 
 async function submitAuth(){
-  if(!sb) return alert('База данных ещё подключается, обновите страницу через 5 секунд!');
+  if(!sb) return alert('База данных подключается, обновите страницу через 5 секунд!');
   const email = document.getElementById('aEmail').value.trim().toLowerCase();
   const pass = document.getElementById('aPass').value.trim();
   const username = document.getElementById('aUser').value.trim();
@@ -247,7 +383,6 @@ async function enterApp(u){
   document.getElementById('appView').classList.remove('hidden');
   document.getElementById('logoutBtn').classList.remove('hidden');
   if(me.role==='owner' || me.is_super_owner) document.getElementById('ownerTabBtn').classList.remove('hidden');
-  if(me.can_create_channels || me.role==='owner') document.getElementById('newChanBtn').classList.remove('hidden');
   if(me.role==='vip' || me.role==='admin' || me.role==='owner') document.getElementById('vipSkipBtn').classList.remove('hidden');
   await refreshAll();
 }
@@ -255,7 +390,8 @@ async function enterApp(u){
 function logout(){ localStorage.removeItem('cl_uid'); location.reload(); }
 
 function openTab(name, btn){
-  ['chats','events','profile','owner'].forEach(t=>document.getElementById('tab-'+t).classList.add('hidden'));document.getElementById('tab-'+name).classList.remove('hidden');
+  ['chats','events','profile','owner'].forEach(t=>document.getElementById('tab-'+t).classList.add('hidden'));
+  document.getElementById('tab-'+name).classList.remove('hidden');
   document.querySelectorAll('#navTabs button').forEach(b=>b.classList.remove('active'));
   if(btn) btn.classList.add('active');
 }
@@ -317,7 +453,6 @@ async function loadMessages(){
   (msgs||[]).forEach(m=>{
     const sender = uMap[m.sender_id] || {username:m.sender_name, category:'friends', role:'user'};
     if(me.category==='family' && !me.family_can_see_friends && me.role!=='owner' && sender.category==='friends' && mode==='general') return;
-
     const canOwnerEdit = (me.role==='owner' || me.is_super_owner) && m.sender_id!==me.id;
     const canGeneralJokeEdit = (mode==='general' && m.sender_id!==me.id && sender.role!=='owner' && sender.category===me.category && (me.role==='vip' || me.role==='admin' || me.has_chalk));
 
